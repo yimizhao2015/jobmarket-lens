@@ -2,6 +2,9 @@
 
 Reads web/data.json (written by build_dataset.py) and writes:
   data/data source.csv   one row per S&P 500 company in scope, with its collection status
+  data/collection summary by week.csv
+                         one row per weekly run: companies collected and blocked, postings first seen that week and
+                         postings read in that run (from data/lens.db; the monthly Insights article ends with it)
   data/collection status by week.csv
                          one row per company, one column per posted week: its postings that week, or "blocked",
                          "error" or "not collected" when the run(s) right after the week did not succeed
@@ -13,6 +16,7 @@ The CSV files under data/ are not committed to this public repo. CSV files start
 import csv
 import json
 import random
+import sqlite3
 from datetime import date, timedelta
 from collections import Counter
 from pathlib import Path
@@ -103,6 +107,37 @@ def weekly_status(D, rows, path):
                        + [d or "", STATUS_LABEL.get(st, st), det or c.get("known_issue") or ""])
 
 
+def collection_summary(path, db_path=ROOT / "data/lens.db"):
+    """One row per weekly collection, grouped by the Monday-to-Sunday week of the run (a week's reruns count with
+    it; a company counts as collected if any run that week read it). Blocked includes site errors such as
+    Workday's security check. Postings of the week: postings first seen that week. Total postings collected:
+    the open postings read from the collected companies' sites."""
+    if not Path(db_path).exists():
+        return
+    db = sqlite3.connect(db_path)
+    week = lambda d: (lambda x: x - timedelta(days=x.weekday()))(date.fromisoformat(d[:10]))
+    by_week = {}
+    for rd, co, st, n in db.execute("SELECT run_date, company, status, collected FROM snapshots ORDER BY run_date"):
+        seen = by_week.setdefault(week(rd), {})
+        if st == "ok" or seen.get(co, ("",))[0] != "ok":  # the week's last successful read wins
+            seen[co] = (st, n or 0)
+    new = Counter()
+    for d, n in db.execute("SELECT substr(first_seen, 1, 10), count(*) FROM postings GROUP BY 1"):
+        if d:
+            new[week(d)] += n
+    db.close()
+    with open(path, "w", newline="", encoding=ENC) as f:
+        w = csv.writer(f)
+        w.writerow(["Run (week of)", "Companies collected", "Companies blocked", "Postings of the week",
+                    "Total postings collected"])
+        for i, wk in enumerate(sorted(by_week)):
+            c = by_week[wk]
+            label = f"{wk:%b} {wk.day}, {wk.year}" + (" (first runs)" if i == 0 else "")
+            w.writerow([label, sum(st == "ok" for st, _ in c.values()),
+                        sum(st in ("blocked", "error") for st, _ in c.values()), new[wk],
+                        sum(n for st, n in c.values() if st == "ok")])
+
+
 def main():
     D = json.loads((ROOT / "web/data.json").read_text())
     rows = [dict(zip(D["fields"], r)) for r in D["rows"]]
@@ -127,6 +162,7 @@ def main():
                         (s or {}).get("site_total") or "", (s and s.get("detail")) or c.get("known_issue") or ""])
 
     weekly_status(D, rows, out_dir / "collection status by week.csv")
+    collection_summary(out_dir / "collection summary by week.csv")
 
     rows.sort(key=lambda r: r["posted"] or "", reverse=True)
     header = ["Posting ID", "Title", "Company", "Ticker", "SOC code", "SOC group", "Job level", "Job type",
