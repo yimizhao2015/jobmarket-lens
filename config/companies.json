@@ -491,6 +491,15 @@
     "host": "albemarle.wd5.myworkdayjobs.com",
     "tenant": "albemarle",
     "site": "External"
+   },
+   "backup": {
+    "career_site": "https://albemarle.eightfold.ai",
+    "adapter": "eightfold",
+    "params": {
+     "host": "albemarle.eightfold.ai",
+     "domain": "albemarle.com"
+    },
+    "note": "Used when the Workday site is blocked (security check since Nov 2026). Same requisition ids as Workday."
    }
   },
   {
@@ -962,10 +971,13 @@
    "weight_pct": null,
    "sector": "Industrials",
    "career_site": "https://jobs.adp.com/",
-   "adapter": "none",
-   "params": {},
-   "known_issue": "Its career site (jobs.adp.com) answers scripted requests with HTTP 403; not collected.",
-   "coverage": "blocked"
+   "adapter": "jsonld_sitemap",
+   "params": {
+    "sitemaps": [
+     "https://jobs.adp.com/sitemap.xml"
+    ],
+    "id_from_jsonld": true
+   }
   },
   {
    "rank": 66,
@@ -1900,10 +1912,13 @@
    "weight_pct": null,
    "sector": "Information Technology",
    "career_site": "https://careers.cognizant.com/",
-   "adapter": "none",
-   "params": {},
-   "known_issue": "Its career site (careers.cognizant.com) answers scripted requests with HTTP 403; not collected.",
-   "coverage": "blocked"
+   "adapter": "jsonld_sitemap",
+   "params": {
+    "sitemaps": [
+     "https://careers.cognizant.com/sitemap.xml"
+    ],
+    "id_from_jsonld": true
+   }
   },
   {
    "rank": 127,
@@ -2919,6 +2934,17 @@
     "host": "expedia.wd108.myworkdayjobs.com",
     "tenant": "expedia",
     "site": "search"
+   },
+   "backup": {
+    "career_site": "https://careers.expediagroup.com",
+    "adapter": "jsonld_sitemap",
+    "params": {
+     "sitemaps": [
+      "https://careers.expediagroup.com/sitemap.xml"
+     ],
+     "id_from_jsonld": true
+    },
+    "note": "Used when the Workday site is blocked (security check since Nov 2026). Same requisition ids as Workday."
    }
   },
   {
