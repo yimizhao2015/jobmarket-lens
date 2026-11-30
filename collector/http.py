@@ -19,6 +19,11 @@ class BlockedError(Exception):
 
 
 _SIGNER = bot_auth.from_env()
+# Hosts whose requests carry the Web Bot Auth signature: the Workday sites, where Cloudflare's verified-bot
+# program is our way past the security check. Other sites get unsigned requests (the User-Agent still names us):
+# from Nov 23, 2026 several of them (J&J, Centene, Gartner, GM, ADP, Cognizant) refused signed requests from
+# GitHub's runners with HTTP 403, and an unsigned test run on Nov 30 read ADP and Cognizant in full.
+SIGNED_HOSTS = ("myworkdayjobs.com",)
 
 
 class OutOfTime(Exception):
@@ -130,7 +135,10 @@ class Http:
         raise RuntimeError("unreachable")
 
     def _signed(self, url):
-        return self.signer.headers(url) if self.signer else {}
+        host = urlparse(url).hostname or ""
+        if not self.signer or not any(host == h or host.endswith("." + h) for h in SIGNED_HOSTS):
+            return {}
+        return self.signer.headers(url)
 
     def _complete_chain(self, host):
         if host in getattr(self, "_chain_fixed", set()):
