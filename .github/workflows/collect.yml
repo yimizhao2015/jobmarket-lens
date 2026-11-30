@@ -22,6 +22,10 @@ on:
         description: "Skip collection and rebuild from the saved history (after a run failed past Collect)"
         type: boolean
         default: false
+      unsigned:
+        description: "Send requests without the Web Bot Auth signature (a test run, to see whether a site refuses signed requests)"
+        type: boolean
+        default: false
 
 env:
   DATA_REPO: yimizhao2015/jobmarket-lens-data
@@ -88,7 +92,7 @@ jobs:
         if: ${{ !inputs.build_only }}
         # WEB_BOT_AUTH_KEY signs each request (Web Bot Auth, collector/bot_auth.py); unset means unsigned.
         env:
-          WEB_BOT_AUTH_KEY: ${{ secrets.WEB_BOT_AUTH_KEY }}
+          WEB_BOT_AUTH_KEY: ${{ !inputs.unsigned && secrets.WEB_BOT_AUTH_KEY || '' }}
         # The 200-minute budget leaves room for the build (about 2 hours by late Nov 2026, and growing with the
         # history) within the job's 350-minute limit.
         run: >-
