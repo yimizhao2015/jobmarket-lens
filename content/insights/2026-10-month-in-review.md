@@ -54,3 +54,14 @@ The biggest posters are again large consumer-facing employers: CVS Health (8,848
 71.7% of postings are in the United States, led by California (20,102), Texas (19,332), Florida (10,230) and New York (9,574). India is the next largest country with 16,775 postings, followed by Canada (6,118) and the United Kingdom (5,853).
 
 > A posting counts as closed when its company's latest successful collection no longer lists it. Each collection reads at most the newest 3,000 postings per company, so for the largest employers some older postings may drop out of view while still open. Companies whose sites block automated access are left out, not estimated. Pay figures are posted ranges annualized for comparison (hourly × 2,080), not actual earnings.
+
+## Collection status by week
+
+| Run (week of) | Companies collected | Companies blocked | Postings of the week | Total postings collected |
+| --- | ---: | ---: | ---: | ---: |
+| Oct 12, 2026 (first runs) | 431 | 3 | 323,989 | 378,185 |
+| Oct 19, 2026 | 429 | 5 | 14,583 | 385,372 |
+| Oct 26, 2026 | 444 | 6 | 70,901 | 395,874 |
+| Nov 2, 2026 | 444 | 4 | 69,174 | 390,904 |
+
+Postings of the week are postings first seen in that week's collection (the first runs include every posting already open). Total postings collected counts the open postings read from the collected companies' sites in that run.
