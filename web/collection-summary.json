@@ -1,0 +1,65 @@
+[
+{
+"week": "Oct 12, 2026 (first runs)",
+"collected": 431,
+"blocked": 3,
+"new": 323989,
+"total": 378185
+},
+{
+"week": "Oct 19, 2026",
+"collected": 429,
+"blocked": 5,
+"new": 14583,
+"total": 385372
+},
+{
+"week": "Oct 26, 2026",
+"collected": 444,
+"blocked": 6,
+"new": 70901,
+"total": 395874
+},
+{
+"week": "Nov 2, 2026",
+"collected": 444,
+"blocked": 4,
+"new": 69174,
+"total": 390904
+},
+{
+"week": "Nov 9, 2026",
+"collected": 421,
+"blocked": 26,
+"new": 65502,
+"total": 385977
+},
+{
+"week": "Nov 16, 2026",
+"collected": 288,
+"blocked": 162,
+"new": 54726,
+"total": 311081
+},
+{
+"week": "Nov 23, 2026",
+"collected": 279,
+"blocked": 169,
+"new": 43526,
+"total": 306566
+},
+{
+"week": "Nov 30, 2026",
+"collected": 291,
+"blocked": 157,
+"new": 37944,
+"total": 310494
+},
+{
+"week": "Dec 7, 2026",
+"collected": 300,
+"blocked": 146,
+"new": 46501,
+"total": 315287
+}
+]

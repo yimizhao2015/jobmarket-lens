@@ -109,6 +109,7 @@ select.inline { font: 12px var(--f-body); color: var(--ink); background: var(--b
 table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-weight: 600; color: var(--ink-2); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+.sum-tbl th.num, .sum-tbl td.num { text-align: right; }
 td.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 a { color: var(--accent); }
 .pill { display: inline-block; font: 500 11px/1.6 var(--f-body); padding: 0 8px; border-radius: 999px; white-space: nowrap; }
@@ -198,6 +199,8 @@ a { color: var(--accent); }
     <div class="panel"><div><h2>Where the Jobs Are</h2><p class="sub">Primary location, by country</p></div><div class="bars" id="c-country"></div></div>
     <div class="panel"><div><h2>US States</h2><p class="sub">Primary location of US postings</p></div><div class="bars" id="c-state"></div></div>
     <div class="panel wide"><div><h2>Postings over Time</h2><p class="sub" id="month-sub"></p></div><div id="c-month"></div></div>
+    <div class="panel wide"><div><h2>Data Collection Summary</h2><p class="sub">One row per weekly collection run. Companies blocked includes career sites that refused the collector, such as Workday's security check; their postings are not filled in. Postings of the week are those first seen that week; Total postings collected counts the open postings read in that run.</p></div>
+      <div class="tbl-wrap"><table id="coll-tbl" class="sum-tbl"></table></div></div>
   </section>
 
   <section class="panel wide" aria-labelledby="tbl-h">
@@ -240,6 +243,16 @@ async function load() {
   const r = await fetch("data.json");
   return r.json();
 }
+
+// Data Collection Summary: one row per weekly run, written by scripts/export_csv.py; not affected by the filters.
+fetch("collection-summary.json").then(r => r.ok ? r.json() : Promise.reject()).then(rows => {
+  const n = v => Number(v).toLocaleString("en-US");
+  document.getElementById("coll-tbl").innerHTML =
+    `<thead><tr><th>Run (week of)</th><th class="num">Companies collected</th><th class="num">Companies blocked</th><th class="num">Postings of the week</th><th class="num">Total postings collected</th></tr></thead><tbody>` +
+    rows.slice().reverse().map(r => `<tr><td>${r.week}</td><td class="num">${n(r.collected)}</td><td class="num">${n(r.blocked)}</td><td class="num">${n(r.new)}</td><td class="num">${n(r.total)}</td></tr>`).join("") + "</tbody>";
+}).catch(() => {
+  document.getElementById("coll-tbl").outerHTML = `<div class="empty">The collection summary is not available right now.</div>`;
+});
 
 load().then(D => {
   const F = D.fields;
@@ -420,15 +433,18 @@ load().then(D => {
     // over time: one bar per week posted (Monday to Sunday), always weekly
     document.getElementById("month-sub").textContent =
       "By week posted, Monday to Sunday. Collection runs on Mondays at 2:17 a.m. Eastern.";
-    const periods = {};
-    for (const r of R) { if (!r.posted) continue; const k = weekOf(r.posted); periods[k] = (periods[k] || 0) + 1; }
+    const periods = {}, cos = {};   // postings and distinct companies per posted week
+    for (const r of R) {
+      if (!r.posted) continue;
+      const k = weekOf(r.posted); periods[k] = (periods[k] || 0) + 1; (cos[k] ||= new Set()).add(r.co);
+    }
     const mk = Object.keys(periods).sort();
     const mEl = document.getElementById("c-month");
     if (!mk.length) mEl.innerHTML = `<div class="empty">No dated postings in view.</div>`;
     else {
       const mmax = Math.max(...Object.values(periods));
       const w = `style="width:max(100%, ${mk.length * 34}px)"`;   // bars and labels scroll together
-      mEl.innerHTML = `<div class="cols-scroll"><div class="cols" ${w}>${mk.map(m => `<div class="col" data-tip="Week of ${longDate(m)}: ${fmt(periods[m])} postings"><span class="cv">${fmt(periods[m])}</span><span class="c" style="height:${85 * periods[m] / mmax}%"></span></div>`).join("")}</div>
+      mEl.innerHTML = `<div class="cols-scroll"><div class="cols" ${w}>${mk.map(m => `<div class="col" data-tip="Week of ${longDate(m)}: ${fmt(periods[m])} postings from ${fmt(cos[m].size)} ${cos[m].size === 1 ? "company" : "companies"}"><span class="cv">${fmt(periods[m])}</span><span class="c" style="height:${85 * periods[m] / mmax}%"></span></div>`).join("")}</div>
         <div class="col-labels" ${w}>${mk.map(m => `<span>${shortDate(m)}</span>`).join("")}</div></div>`;
       const sc = mEl.querySelector(".cols-scroll"); sc.scrollLeft = sc.scrollWidth;   // latest weeks in view
     }

@@ -40,7 +40,7 @@ gh release upload data -R "$DATA_REPO" data/lens.db.xz data/normalized/postings.
 gh release delete-asset data lens.db.gz -R "$DATA_REPO" -y 2>/dev/null || true
 
 echo "== Publishing dashboard"
-git add -A -- web/index.html web/postings web/downloads config/
+git add -A -- web/index.html web/postings web/downloads web/collection-summary.json config/
 git commit -m "Data refresh $(date -u +%F) (local run)" || echo "nothing to commit"
 git pull --rebase -X theirs origin main
 git push
