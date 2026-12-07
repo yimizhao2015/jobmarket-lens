@@ -107,11 +107,10 @@ def weekly_status(D, rows, path):
                        + [d or "", STATUS_LABEL.get(st, st), det or c.get("known_issue") or ""])
 
 
-def collection_summary(path, db_path=ROOT / "data/lens.db"):
-    """One row per weekly collection, grouped by the Monday-to-Sunday week of the run (a week's reruns count with
-    it; a company counts as collected if any run that week read it). Blocked includes site errors such as
-    Workday's security check. Postings of the week: postings first seen that week. Total postings collected:
-    the open postings read from the collected companies' sites."""
+def collection_summary(db_path=ROOT / "data/lens.db"):
+    """Companies collected and blocked per weekly collection, grouped by the Monday-to-Sunday week of the run (a
+    week's reruns count with it; a company counts as collected if any run that week read it). Blocked includes
+    site errors such as Workday's security check."""
     if not Path(db_path).exists():
         return None
     db = sqlite3.connect(db_path)
@@ -121,37 +120,33 @@ def collection_summary(path, db_path=ROOT / "data/lens.db"):
         seen = by_week.setdefault(week(rd), {})
         if st == "ok" or seen.get(co, ("",))[0] != "ok":  # the week's last successful read wins
             seen[co] = (st, n or 0)
-    new = Counter()
-    for d, n in db.execute("SELECT substr(first_seen, 1, 10), count(*) FROM postings GROUP BY 1"):
-        if d:
-            new[week(d)] += n
     db.close()
     rows = []
     for i, wk in enumerate(sorted(by_week)):
         c = by_week[wk]
         rows.append([wk, f"{wk:%b} {wk.day}, {wk.year}" + (" (first runs)" if i == 0 else ""),
                      sum(st == "ok" for st, _ in c.values()),
-                     sum(st in ("blocked", "error") for st, _ in c.values()), new[wk],
-                     sum(n for st, n in c.values() if st == "ok")])
-    with open(path, "w", newline="", encoding=ENC) as f:
-        w = csv.writer(f)
-        w.writerow(["Run (week of)", "Companies collected", "Companies blocked", "Postings of the week",
-                    "Total postings collected"])
-        w.writerows(r[1:] for r in rows)
+                     sum(st in ("blocked", "error") for st, _ in c.values())])
     return rows
 
 
-def dashboard_summary(summary, rows, path=ROOT / "web/collection-summary.json"):
-    """The dashboard's "Data Collection Summary" table, counted on the same postings as Postings over Time:
+def dashboard_summary(summary, rows, csv_path, path=ROOT / "web/collection-summary.json"):
+    """The dashboard's "Data Collection Summary" table and its CSV copy (newest first), counted on the same
+    postings as Postings over Time:
     New postings collected = dashboard postings first found by that week's run(s); Total postings collected =
     running total of those, so the latest row equals the dashboard's postings count (open and closed)."""
     week = lambda d: (lambda x: x - timedelta(days=x.weekday()))(date.fromisoformat(d[:10]))
     found = Counter(week(r["first_seen"]) for r in rows if r.get("first_seen"))
     out = []
-    for wk, label, collected, blocked, *_ in summary:
+    for wk, label, collected, blocked in summary:
         out.append({"week": label, "collected": collected, "blocked": blocked, "new": found.get(wk, 0),
                     "total": sum(n for w, n in found.items() if w <= wk)})
     path.write_text(json.dumps(out, indent=0) + "\n")
+    with open(csv_path, "w", newline="", encoding=ENC) as f:
+        w = csv.writer(f)
+        w.writerow(["Data collection date", "Companies collected", "Companies blocked", "New postings collected",
+                    "Total postings collected"])
+        w.writerows([r["week"], r["collected"], r["blocked"], r["new"], r["total"]] for r in reversed(out))
 
 
 def main():
@@ -178,9 +173,9 @@ def main():
                         (s or {}).get("site_total") or "", (s and s.get("detail")) or c.get("known_issue") or ""])
 
     weekly_status(D, rows, out_dir / "collection status by week.csv")
-    summary = collection_summary(out_dir / "collection summary by week.csv")
+    summary = collection_summary()
     if summary:
-        dashboard_summary(summary, rows)
+        dashboard_summary(summary, rows, out_dir / "collection summary by week.csv")
 
     rows.sort(key=lambda r: r["posted"] or "", reverse=True)
     header = ["Posting ID", "Title", "Company", "Ticker", "SOC code", "SOC group", "Job level", "Job type",
