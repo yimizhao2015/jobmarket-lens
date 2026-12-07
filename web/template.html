@@ -196,7 +196,7 @@ a { color: var(--accent); }
     <div class="panel"><div><h2>Where the Jobs Are</h2><p class="sub">Primary location, by country</p></div><div class="bars" id="c-country"></div></div>
     <div class="panel"><div><h2>US States</h2><p class="sub">Primary location of US postings</p></div><div class="bars" id="c-state"></div></div>
     <div class="panel wide"><div><h2>Postings over Time</h2><p class="sub" id="month-sub"></p></div><div id="c-month"></div></div>
-    <div class="panel wide"><div><h2>Data Collection Summary</h2><p class="sub">One row per weekly collection run. Companies blocked includes career sites that refused the collector, such as Workday's security check; their postings are not filled in. Postings of the week are those first seen that week; Total postings collected counts the open postings read in that run.</p></div>
+    <div class="panel wide"><div><h2>Data Collection Summary</h2><p class="sub">One row per weekly collection run (Mondays). Companies blocked includes career sites that refused the collector, such as Workday's security check; their postings are not filled in. New postings collected are the postings in this dashboard that the run found for the first time, mostly posted the week before. Total postings collected is the running total, open and closed, so the latest row matches the postings count above.</p></div>
       <div class="tbl-wrap"><table id="coll-tbl" class="sum-tbl"></table></div></div>
   </section>
 
@@ -245,7 +245,7 @@ async function load() {
 fetch("collection-summary.json").then(r => r.ok ? r.json() : Promise.reject()).then(rows => {
   const n = v => Number(v).toLocaleString("en-US");
   document.getElementById("coll-tbl").innerHTML =
-    `<thead><tr><th>Run (week of)</th><th class="num">Companies collected</th><th class="num">Companies blocked</th><th class="num">Postings of the week</th><th class="num">Total postings collected</th></tr></thead><tbody>` +
+    `<thead><tr><th>Data collection date</th><th class="num">Companies collected</th><th class="num">Companies blocked</th><th class="num">New postings collected</th><th class="num">Total postings collected</th></tr></thead><tbody>` +
     rows.slice().reverse().map(r => `<tr><td>${r.week}</td><td class="num">${n(r.collected)}</td><td class="num">${n(r.blocked)}</td><td class="num">${n(r.new)}</td><td class="num">${n(r.total)}</td></tr>`).join("") + "</tbody>";
 }).catch(() => {
   document.getElementById("coll-tbl").outerHTML = `<div class="empty">The collection summary is not available right now.</div>`;
