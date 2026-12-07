@@ -58,7 +58,7 @@ The biggest posters are again large consumer-facing employers: CVS Health (8,848
 
 ## Collection status by week
 
-| Run (week of) | Companies collected | Companies blocked | Postings of the week | Total postings collected |
+| Run date | Companies collected | Companies blocked | Postings of the week | Total postings collected |
 | --- | ---: | ---: | ---: | ---: |
 | Oct 12, 2026 (first runs) | 431 | 3 | 323,989 | 378,185 |
 | Oct 19, 2026 | 429 | 5 | 14,583 | 385,372 |
