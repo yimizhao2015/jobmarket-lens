@@ -126,16 +126,21 @@ def collection_summary(path, db_path=ROOT / "data/lens.db"):
         if d:
             new[week(d)] += n
     db.close()
+    rows = []
+    for i, wk in enumerate(sorted(by_week)):
+        c = by_week[wk]
+        rows.append([f"{wk:%b} {wk.day}, {wk.year}" + (" (first runs)" if i == 0 else ""),
+                     sum(st == "ok" for st, _ in c.values()),
+                     sum(st in ("blocked", "error") for st, _ in c.values()), new[wk],
+                     sum(n for st, n in c.values() if st == "ok")])
     with open(path, "w", newline="", encoding=ENC) as f:
         w = csv.writer(f)
         w.writerow(["Run (week of)", "Companies collected", "Companies blocked", "Postings of the week",
                     "Total postings collected"])
-        for i, wk in enumerate(sorted(by_week)):
-            c = by_week[wk]
-            label = f"{wk:%b} {wk.day}, {wk.year}" + (" (first runs)" if i == 0 else "")
-            w.writerow([label, sum(st == "ok" for st, _ in c.values()),
-                        sum(st in ("blocked", "error") for st, _ in c.values()), new[wk],
-                        sum(n for st, n in c.values() if st == "ok")])
+        w.writerows(rows)
+    # The dashboard's "Data Collection Summary" table reads the same rows.
+    (ROOT / "web/collection-summary.json").write_text(json.dumps(
+        [dict(zip(("week", "collected", "blocked", "new", "total"), r)) for r in rows], indent=0) + "\n")
 
 
 def main():
