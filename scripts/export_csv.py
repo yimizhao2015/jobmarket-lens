@@ -113,7 +113,7 @@ def collection_summary(path, db_path=ROOT / "data/lens.db"):
     Workday's security check. Postings of the week: postings first seen that week. Total postings collected:
     the open postings read from the collected companies' sites."""
     if not Path(db_path).exists():
-        return
+        return None
     db = sqlite3.connect(db_path)
     week = lambda d: (lambda x: x - timedelta(days=x.weekday()))(date.fromisoformat(d[:10]))
     by_week = {}
@@ -129,7 +129,7 @@ def collection_summary(path, db_path=ROOT / "data/lens.db"):
     rows = []
     for i, wk in enumerate(sorted(by_week)):
         c = by_week[wk]
-        rows.append([f"{wk:%b} {wk.day}, {wk.year}" + (" (first runs)" if i == 0 else ""),
+        rows.append([wk, f"{wk:%b} {wk.day}, {wk.year}" + (" (first runs)" if i == 0 else ""),
                      sum(st == "ok" for st, _ in c.values()),
                      sum(st in ("blocked", "error") for st, _ in c.values()), new[wk],
                      sum(n for st, n in c.values() if st == "ok")])
@@ -137,10 +137,21 @@ def collection_summary(path, db_path=ROOT / "data/lens.db"):
         w = csv.writer(f)
         w.writerow(["Run (week of)", "Companies collected", "Companies blocked", "Postings of the week",
                     "Total postings collected"])
-        w.writerows(rows)
-    # The dashboard's "Data Collection Summary" table reads the same rows.
-    (ROOT / "web/collection-summary.json").write_text(json.dumps(
-        [dict(zip(("week", "collected", "blocked", "new", "total"), r)) for r in rows], indent=0) + "\n")
+        w.writerows(r[1:] for r in rows)
+    return rows
+
+
+def dashboard_summary(summary, rows, path=ROOT / "web/collection-summary.json"):
+    """The dashboard's "Data Collection Summary" table, counted on the same postings as Postings over Time:
+    New postings of the week = dashboard postings first found by that week's run(s); Total postings collected =
+    running total of those, so the latest row equals the dashboard's postings count (open and closed)."""
+    week = lambda d: (lambda x: x - timedelta(days=x.weekday()))(date.fromisoformat(d[:10]))
+    found = Counter(week(r["first_seen"]) for r in rows if r.get("first_seen"))
+    out = []
+    for wk, label, collected, blocked, *_ in summary:
+        out.append({"week": label, "collected": collected, "blocked": blocked, "new": found.get(wk, 0),
+                    "total": sum(n for w, n in found.items() if w <= wk)})
+    path.write_text(json.dumps(out, indent=0) + "\n")
 
 
 def main():
@@ -167,7 +178,9 @@ def main():
                         (s or {}).get("site_total") or "", (s and s.get("detail")) or c.get("known_issue") or ""])
 
     weekly_status(D, rows, out_dir / "collection status by week.csv")
-    collection_summary(out_dir / "collection summary by week.csv")
+    summary = collection_summary(out_dir / "collection summary by week.csv")
+    if summary:
+        dashboard_summary(summary, rows)
 
     rows.sort(key=lambda r: r["posted"] or "", reverse=True)
     header = ["Posting ID", "Title", "Company", "Ticker", "SOC code", "SOC group", "Job level", "Job type",
