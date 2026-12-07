@@ -143,7 +143,7 @@ def collection_summary(path, db_path=ROOT / "data/lens.db"):
 
 def dashboard_summary(summary, rows, path=ROOT / "web/collection-summary.json"):
     """The dashboard's "Data Collection Summary" table, counted on the same postings as Postings over Time:
-    New postings of the week = dashboard postings first found by that week's run(s); Total postings collected =
+    New postings collected = dashboard postings first found by that week's run(s); Total postings collected =
     running total of those, so the latest row equals the dashboard's postings count (open and closed)."""
     week = lambda d: (lambda x: x - timedelta(days=x.weekday()))(date.fromisoformat(d[:10]))
     found = Counter(week(r["first_seen"]) for r in rows if r.get("first_seen"))
