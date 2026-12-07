@@ -17,6 +17,7 @@ Based on data collected through November 2, 2026, JobMarket Lens counts 278,834 
 | October 12 | 88,126 |
 | October 19 | 64,096 |
 | October 26 (through October 31) | 65,077 |
+| October Total | 278,834 |
 
 The week-to-week totals still reflect how the data was gathered as much as how companies hired. The first full collection ran on October 16, so postings from the first week that closed before then were never seen. With a few more weeks of collections, these totals will start to show real trends.
 
