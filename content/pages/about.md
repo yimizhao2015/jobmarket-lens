@@ -16,4 +16,4 @@ Every week it collects the open postings of the S&P 500 companies and turns each
 
 ## Who makes it
 
-JobMarket Lens is an independent project. It is not affiliated with S&P Dow Jones Indices or with any company whose postings it analyzes. Questions and corrections are welcome on the [Contact Us](/contact) page.
+JobMarket Lens is operated by K-DEV, INC., a company registered in the United States. It is not affiliated with S&P Dow Jones Indices or with any company whose postings it analyzes. Questions and corrections are welcome on the [Contact Us](/contact) page.
